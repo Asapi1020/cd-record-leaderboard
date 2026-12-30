@@ -67,13 +67,16 @@ export class CDAPIClient {
 		return [records, total];
 	}
 
-	public async getUsers(offset?: number, limit?: number): Promise<[(SteamAccount & {count: number})[], number]> {
+	public async getUsers(offset?: number, limit?: number, year?: number): Promise<[(SteamAccount & {count: number})[], number]> {
 		const queryParams = [];
 		if (offset !== undefined) {
 			queryParams.push(`offset=${offset}`);
 		}
 		if (limit !== undefined) {
 			queryParams.push(`limit=${limit}`);
+		}
+		if (year !== undefined) {
+			queryParams.push(`year=${year}`);
 		}
 
 		const response = await this.get(`/v2/users?${queryParams.join("&")}`);

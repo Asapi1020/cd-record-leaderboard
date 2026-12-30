@@ -15,15 +15,33 @@ const totalPlayers = ref(0);
 const isLoading = ref(false);
 
 const page = ref(toNumber(route.query.page) || 1);
+const year = ref(toNumber(route.query.year) || undefined);
+const availableYears = Array.from(
+	{ length: new Date().getFullYear() - 2025 + 1 },
+	(_, index) => new Date().getFullYear() - index,
+);
 const pageLength = computed(() => Math.ceil(totalPlayers.value / 30));
 
 async function fetchPlayers(): Promise<void> {
 	isLoading.value = true;
-	const [data, total] = await apiClient.getUsers((page.value - 1) * 30, 30).finally(() => {
+	const [data, total] = await apiClient.getUsers((page.value - 1) * 30, 30, year.value).finally(() => {
 		isLoading.value = false;
 	});
 	players.value = data;
 	totalPlayers.value = total;
+}
+
+async function onYearChange(newYear: number | null): Promise<void> {
+	year.value = newYear || undefined;
+	page.value = 1;
+	const query = { ...route.query, page: 1 };
+	if (year.value === undefined) {
+		delete query.year;
+	} else {
+		query.year = String(year.value);
+	}
+	await router.push({ query });
+	await fetchPlayers();
 }
 
 async function onPageChange(newPage: number): Promise<void> {
@@ -39,6 +57,16 @@ onMounted(async () => {
 
 <template>
 	<v-main class="custom-main">
+		<div class="mx-16 mb-4" style="max-width: 180px">
+			<v-select
+				:model-value="year ?? null"
+				label="Year"
+				:items="availableYears"
+				clearable
+				hide-details
+				@update:model-value="onYearChange"
+			/>
+		</div>
 		<v-skeleton-loader v-if="isLoading" type="table-row@30" class="mx-16" />
 		<v-table v-else class="mx-16 hoverable-rows">
 			<thead>
